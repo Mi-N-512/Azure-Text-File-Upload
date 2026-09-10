@@ -29,12 +29,13 @@ namespace FunctionToFile
                 return new BadRequestObjectResult("Pass parameters in query string");
             }
 
-            string connectionString = Environment.GetEnvironmentVariable("AzureWebJobsStorage");
-            //change fileshare
-            string shareName = "Projectfileshare";
+            string connectionString = FunctionStorageSettings.Require("AzureWebJobsStorage");
+            // Use the resource configured by the account owner.
+            string shareName = FunctionStorageSettings.Require("FileShareName");
             try
             {
                 ShareClient shareClient = new ShareClient(connectionString, shareName);
+                await shareClient.CreateIfNotExistsAsync();
                 ShareDirectoryClient directoryClient = shareClient.GetRootDirectoryClient();
                 ShareFileClient fileClient = directoryClient.GetFileClient(fileName);
                 byte[] fileBytes = System.Text.Encoding.UTF8.GetBytes(fileContent);
@@ -51,17 +52,7 @@ namespace FunctionToFile
                 return new StatusCodeResult(StatusCodes.Status500InternalServerError);
             }
 
-            string name = req.Query["name"];
 
-            string requestBody = await new StreamReader(req.Body).ReadToEndAsync();
-            dynamic data = JsonConvert.DeserializeObject(requestBody);
-            name = name ?? data?.name;
-
-            string responseMessage = string.IsNullOrEmpty(name)
-                ? "This HTTP triggered function executed successfully. Pass a name in the query string or in the request body for a personalized response."
-                : $"Hello, {name}. This HTTP triggered function executed successfully.";
-
-            return new OkObjectResult(responseMessage);
         }
     }
 }
